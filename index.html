@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAGE Analysis - CarbonBlock Arabia</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #2c3e50 0%, #34495e 100%);
+            color: white;
+            padding: 40px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 3px solid #e9ecef;
+            overflow-x: auto;
+        }
+
+        .tab {
+            flex: 1;
+            padding: 20px;
+            text-align: center;
+            cursor: pointer;
+            background: #f8f9fa;
+            border: none;
+            font-size: 1.1em;
+            font-weight: 600;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .tab:hover {
+            background: #e9ecef;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+        }
+
+        .tab.active::after {
+            content: '';
+            position: absolute;
+            bottom: -3px;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: #667eea;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .dimension-content {
+            display: none;
+        }
+
+        .dimension-content.active {
+            display: block;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .metric-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .metric-card {
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+            transition: transform 0.3s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+
+        .metric-card h3 {
+            color: #2c3e50;
+            margin-bottom: 15px;
+            font-size: 1.3em;
+        }
+
+        .metric-card p {
+            color: #34495e;
+            line-height: 1.6;
+            margin-bottom: 10px;
+        }
+
+        .score-bar {
+            margin-top: 15px;
+        }
+
+        .score-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #2c3e50;
+        }
+
+        .bar-container {
+            background: #e9ecef;
+            height: 25px;
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            transition: width 1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: flex-end;
+            padding-right: 10px;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+        }
+
+        .impact-section {
+            background: #fff3cd;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 30px;
+            border-left: 5px solid #ffc107;
+        }
+
+        .impact-section h3 {
+            color: #856404;
+            margin-bottom: 15px;
+        }
+
+        .impact-section ul {
+            list-style: none;
+            padding-left: 0;
+        }
+
+        .impact-section li {
+            padding: 10px 0;
+            color: #856404;
+            border-bottom: 1px solid #fff3cd;
+        }
+
+        .impact-section li:before {
+            content: "→ ";
+            font-weight: bold;
+            margin-right: 10px;
+        }
+
+        .risk-opportunity {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .risk-box, .opportunity-box {
+            padding: 25px;
+            border-radius: 15px;
+        }
+
+        .risk-box {
+            background: #f8d7da;
+            border-left: 5px solid #dc3545;
+        }
+
+        .risk-box h4 {
+            color: #721c24;
+            margin-bottom: 15px;
+        }
+
+        .risk-box li {
+            color: #721c24;
+        }
+
+        .opportunity-box {
+            background: #d4edda;
+            border-left: 5px solid #28a745;
+        }
+
+        .opportunity-box h4 {
+            color: #155724;
+            margin-bottom: 15px;
+        }
+
+        .opportunity-box li {
+            color: #155724;
+        }
+
+        .summary-dashboard {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .summary-card {
+            text-align: center;
+            padding: 25px;
+            border-radius: 15px;
+            background: white;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .summary-card.cultural {
+            border-top: 4px solid #e74c3c;
+        }
+
+        .summary-card.administrative {
+            border-top: 4px solid #3498db;
+        }
+
+        .summary-card.geographic {
+            border-top: 4px solid #2ecc71;
+        }
+
+        .summary-card.economic {
+            border-top: 4px solid #f39c12;
+        }
+
+        .summary-card h3 {
+            font-size: 2em;
+            margin: 10px 0;
+        }
+
+        .summary-card p {
+            color: #7f8c8d;
+            font-weight: 600;
+        }
+
+        .hofstede-chart {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .hofstede-bar {
+            margin: 15px 0;
+        }
+
+        @media (max-width: 768px) {
+            .risk-opportunity {
+                grid-template-columns: 1fr;
+            }
+
+            .summary-dashboard {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .tab {
+                font-size: 0.9em;
+                padding: 15px 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌍 CAGE Framework Analysis</h1>
+            <p>CarbonBlock Arabia's Market Entry into Saudi Arabia</p>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="showDimension('overview')">📊 Overview</button>
+            <button class="tab" onclick="showDimension('cultural')">🎭 Cultural</button>
+            <button class="tab" onclick="showDimension('administrative')">⚖️ Administrative</button>
+            <button class="tab" onclick="showDimension('geographic')">🗺️ Geographic</button>
+            <button class="tab" onclick="showDimension('economic')">💰 Economic</button>
+        </div>
+
+        <div class="content">
+            <div id="overview" class="dimension-content active">
+                <h2 style="margin-bottom: 30px; color: #2c3e50;">Executive Summary</h2>
+                
+                <div class="summary-dashboard">
+                    <div class="summary-card cultural">
+                        <p>Cultural Distance</p>
+                        <h3>Medium-High</h3>
+                        <p>Score: 65/100</p>
+                    </div>
+                    <div class="summary-card administrative">
+                        <p>Administrative Distance</p>
+                        <h3>Low-Medium</h3>
+                        <p>Score: 35/100</p>
+                    </div>
+                    <div class="summary-card geographic">
+                        <p>Geographic Distance</p>
+                        <h3>Low</h3>
+                        <p>Score: 25/100</p>
+                    </div>
+                    <div class="summary-card economic">
+                        <p>Economic Distance</p>
+                        <h3>Low</h3>
+                        <p>Score: 30/100</p>
+                    </div>
+                </div>
+
+                <div class="impact-section">
+                    <h3>🎯 Strategic Implications</h3>
+                    <ul>
+                        <li><strong>Overall Assessment:</strong> Saudi Arabia presents a FAVORABLE market entry environment with manageable distance factors</li>
+                        <li><strong>Primary Challenge:</strong> Cultural adaptation requires significant investment in relationship-building and understanding Islamic business practices</li>
+                        <li><strong>Key Advantage:</strong> Geographic proximity to megaprojects and low economic distance create strong cost efficiencies</li>
+                        <li><strong>Recommended Approach:</strong> Wholly-owned subsidiary with strategic local partnerships to bridge cultural gaps</li>
+                        <li><strong>Success Factors:</strong> Vision 2030 alignment, NEOM Free Zone incentives, and sustainability mandate convergence</li>
+                    </ul>
+                </div>
+
+                <div class="risk-opportunity">
+                    <div class="risk-box">
+                        <h4>⚠️ Key Risks Across CAGE Dimensions</h4>
+                        <ul>
+                            <li>Cultural misunderstandings in hierarchical business environment</li>
+                            <li>Regulatory complexity despite recent reforms</li>
+                            <li>Potential project delays in megaprojects</li>
+                            <li>Saudization requirements affecting talent pool</li>
+                        </ul>
+                    </div>
+                    <div class="opportunity-box">
+                        <h4>✅ Strategic Opportunities</h4>
+                        <ul>
+                            <li>First-mover advantage in carbon-negative concrete</li>
+                            <li>Zero tax benefits in NEOM Free Zone</li>
+                            <li>$500B+ megaproject pipeline</li>
+                            <li>Strong government sustainability commitment</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div id="cultural" class="dimension-content">
+                <h2 style="margin-bottom: 30px; color: #2c3e50;">Cultural Distance Analysis</h2>
+                
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <h3>🕌 Religious & Social Norms</h3>
+                        <p>Islamic values strongly influence business practices. Prayer times (5x daily) affect meeting schedules. Ramadan reduces working hours. Gender segregation in some workspaces. Friday is the holy day with no business operations.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Impact Level</span>
+                                <span>High</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 80%">80%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🤝 Relationship-Based Business</h3>
+                        <p>Trust-building precedes contracts. Personal relationships are paramount. Business decisions favor long-term partners. Face-to-face meetings essential. Patience required for deal closure (3-6 months typical).</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Impact Level</span>
+                                <span>Very High</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 90%">90%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>📊 Hofstede Dimensions</h3>
+                        <p><strong>Power Distance: 95</strong> - Hierarchical structure, top-down decisions<br>
+                        <strong>Uncertainty Avoidance: 80</strong> - Formal procedures preferred<br>
+                        <strong>Individualism: 25</strong> - Collectivist, group loyalty valued</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Cultural Gap</span>
+                                <span>Significant</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 75%">75%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🗓️ Work Week Structure</h3>
+                        <p>Sunday-Thursday work week (vs. Monday-Friday Western norm). Friday-Saturday weekend. Reduced hours during Ramadan. Heat-adjusted summer schedules. Holiday calendar differs significantly.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Adaptation Required</span>
+                                <span>Medium</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 60%">60%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🎯 Communication Style</h3>
+                        <p>Indirect communication preferred. Saving face is critical. Criticism delivered privately. Formality in initial interactions. Arabic language skills valued though English widely used in business.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Language Barrier</span>
+                                <span>Low-Medium</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 45%">45%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>👔 Hierarchy & Authority</h3>
+                        <p>Decision-making concentrated at top levels. Respect for seniority absolute. Titles and status emphasized. Younger employees defer to elders. Family connections influence business networks.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Structural Difference</span>
+                                <span>High</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 85%">85%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="hofstede-chart">
+                    <h3 style="margin-bottom: 20px; color: #2c3e50;">Hofstede Cultural Dimensions Comparison</h3>
+                    <div class="hofstede-bar">
+                        <div class="score-label"><span>Power Distance</span><span>95</span></div>
+                        <div class="bar-container"><div class="bar-fill" style="width: 95%; background: #e74c3c;">95</div></div>
+                    </div>
+                    <div class="hofstede-bar">
+                        <div class="score-label"><span>Uncertainty Avoidance</span><span>80</span></div>
+                        <div class="bar-container"><div class="bar-fill" style="width: 80%; background: #e67e22;">80</div></div>
+                    </div>
+                    <div class="hofstede-bar">
+                        <div class="score-label"><span>Individualism</span><span>25</span></div>
+                        <div class="bar-container"><div class="bar-fill" style="width: 25%; background: #3498db;">25</div></div>
+                    </div>
+                </div>
+
+                <div class="impact-section">
+                    <h3>💡 Strategic Recommendations</h3>
+                    <ul>
+                        <li>Invest in cultural training for expatriate staff on Islamic business etiquette and Saudi customs</li>
+                        <li>Hire Saudi nationals in senior positions to navigate cultural nuances and build trust</li>
+                        <li>Establish prayer rooms and accommodate religious observances in facility design</li>
+                        <li>Build relationships with key stakeholders through sustained personal engagement before contract negotiations</li>
+                        <li>Adapt communication style to be more formal and hierarchical in initial interactions</li>
+                        <li>Plan for Ramadan impacts on operations and scheduling with reduced capacity expectations</li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="administrative" class="dimension-content">
+                <h2 style="margin-bottom: 30px; color: #2c3e50;">Administrative Distance Analysis</h2>
+                
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <h3>🏛️ Political Stability</h3>
+                        <p>Strong centralized government under Crown Prince Mohammed bin Salman. Vision 2030 provides consistent policy direction. Low political risk compared to regional neighbors. Reforms ongoing to attract FDI.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Stability Rating</span>
+                                <span>High</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 85%">85%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>⚖️ Regulatory Environment</h3>
+                        <p>100% foreign ownership now permitted in many sectors. Digitalized government services reduce bureaucracy. Still require compliance with Saudization quotas. Environmental standards increasingly enforced for green projects.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Ease of Compliance</span>
+                                <span>Medium</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 65%">65%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🎯 NEOM Free Zone Benefits</h3>
+                        <p><strong>0% corporate tax</strong> for qualifying companies<br>
+                        <strong>0% income tax</strong> on employees<br>
+                        <strong>0% customs duties</strong> on imports<br>
+                        <strong>VAT exemptions</strong> for inputs<br>
+                        Fast-track licensing and permits</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Incentive Value</span>
+                                <span>Exceptional</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 95%">95%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>📋 Permitting & Licensing</h3>
+                        <p>Construction permits: 6-12 months typical timeline. Environmental approvals required for industrial facilities. Specialized support in NEOM zones. Digital submission systems reduce delays. Pre-approval consultations available.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Complexity Level</span>
+                                <span>Medium</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 55%">55%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🌱 Green Standards Mandate</h3>
+                        <p>Government mandating sustainability standards for public projects. LEED and Estidama certifications increasingly required. Carbon credit markets emerging. Green building regulations strengthening annually.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Market Alignment</span>
+                                <span>Excellent</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 90%">90%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>👥 Saudization Requirements</h3>
+                        <p>Nitaqat program requires minimum Saudi employment percentages. Green zone classification provides flexibility during startup. Target: 70% Saudization by Year 3. Training partnerships with TVTC help meet quotas.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Compliance Challenge</span>
+                                <span>Medium-High</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 70%">70%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="impact-section">
+                    <h3>📊 Vision 2030 Alignment Factors</h3>
+                    <ul>
+                        <li><strong>Economic Diversification:</strong> CarbonBlock creates new green manufacturing sector beyond oil</li>
+                        <li><strong>Sustainability Goals:</strong> Direct contribution to Net Zero 2060 and Saudi Green Initiative</li>
+                        <li><strong>Job Creation:</strong> 250+ direct jobs with 70% Saudization supports localization objectives</li>
+                        <li><strong>FDI Attraction:</strong> $45M investment demonstrates Kingdom's appeal for green technology</li>
+                        <li><strong>Innovation Leadership:</strong> Positions Saudi Arabia as regional leader in sustainable construction</li>
+                    </ul>
+                </div>
+
+                <div class="risk-opportunity">
+                    <div class="risk-box">
+                        <h4>⚠️ Regulatory Risks</h4>
+                        <ul>
+                            <li>Evolving carbon credit regulations create uncertainty</li>
+                            <li>Permit delays despite digitalization efforts</li>
+                            <li>Potential policy changes affecting foreign ownership</li>
+                            <li>Saudization quota increases possible</li>
+                        </ul>
+                    </div>
+                    <div class="opportunity-box">
+                        <h4>✅ Policy Advantages</h4>
+                        <ul>
+                            <li>NEOM tax incentives save $8-12M annually</li>
+                            <li>Government procurement preference for green materials</li>
+                            <li>Fast-track approvals in special economic zones</li>
+                            <li>100% foreign ownership eliminates JV complexity</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div id="geographic" class="dimension-content">
+                <h2 style="margin-bottom: 30px; color: #2c3e50;">Geographic Distance Analysis</h2>
+                
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <h3>🏗️ Proximity to Megaprojects</h3>
+                        <p>NEOM location provides direct access to $500B+ project pipeline. Average delivery distance: 50-200km to major sites. Reduces transport costs by 40% vs. imports. Enables just-in-time concrete delivery (critical for quality).</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Strategic Advantage</span>
+                                <span>Exceptional</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 95%">95%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🏭 CO₂ Supply Proximity</h3>
+                        <p>Saudi Aramco's Jubail CCS Hub captures 9M tons CO₂ annually (from 2027). Pipeline infrastructure connects industrial zones. Transport distance: <150km to production facility. Stable, high-purity CO₂ at competitive pricing.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Supply Chain Efficiency</span>
+                                <span>Excellent</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 90%">90%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🌡️ Climate Demands</h3>
+                        <p>Extreme heat (45-50°C summer). High sand exposure. Coastal salinity in Red Sea region. These harsh conditions INCREASE value of durable CO₂-mineralized concrete. Product differentiation amplified.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Product-Market Fit</span>
+                                <span>Very High</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 88%">88%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🚢 Port & Logistics Access</h3>
+                        <p>Red Sea ports enable efficient import of equipment. Modern highway network connects industrial zones. NEOM has dedicated logistics infrastructure. Expansion potential to export to GCC markets via land/sea routes.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Infrastructure Quality</span>
+                                <span>High</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 82%">82%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>📏 Physical Distance</h3>
+                        <p>Concrete cannot be economically exported due to weight/volume ratio and quality degradation. Local production is MANDATORY. Geographic co-location with demand eliminates import option entirely.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Local Production Need</span>
+                                <span>Absolute</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 100%">100%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🌍 Regional Hub Potential</h3>
+                        <p>Saudi Arabia central to GCC region. Future expansion to UAE, Qatar, Kuwait viable. Land borders enable truck transport. Riyadh-Jeddah corridor covers 60% of Saudi construction market.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Expansion Potential</span>
+                                <span>Strong</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 78%">78%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="impact-section">
+                    <h3>🎯 Geographic Strategic Advantages</h3>
+                    <ul>
+                        <li><strong>Concrete Delivery Window:</strong> Ready-mix concrete has 90-minute usable window; local production is non-negotiable</li>
+                        <li><strong>Transport Cost Savings:</strong> 40% reduction vs. imports (if imports were even possible)</li>
+                        <li><strong>CO₂ Logistics:</strong> Aramco proximity reduces CO₂ transport costs by 60% compared to international sources</li>
+                        <li><strong>Climate Amplification:</strong> Harsh environment increases value proposition of superior durability concrete by 25-30%</li>
+                        <li><strong>Market Concentration:</strong> 70% of target megaprojects within 250km radius of NEOM facility</li>
+                        <li><strong>Just-in-Time Capability:</strong> Geographic proximity enables responsive delivery critical for construction schedules</li>
+                    </ul>
+                </div>
+
+                <div class="risk-opportunity">
+                    <div class="risk-box">
+                        <h4>⚠️ Geographic Challenges</h4>
+                        <ul>
+                            <li>Extreme heat affects equipment and worker productivity (40-50°C)</li>
+                            <li>Sand storms can disrupt operations and logistics</li>
+                            <li>Remote location challenges for expatriate recruitment</li>
+                            <li>Water scarcity affects concrete production processes</li>
+                        </ul>
+                    </div>
+                    <div class="opportunity-box">
+                        <h4>✅ Geographic Benefits</h4>
+                        <ul>
+                            <li>Largest concentration of megaprojects globally in one region</li>
+                            <li>Aramco CCS infrastructure provides reliable CO₂ supply</li>
+                            <li>Climate demands justify premium pricing for durable concrete</li>
+                            <li>NEOM infrastructure purpose-built for advanced manufacturing</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <div id="economic" class="dimension-content">
+                <h2 style="margin-bottom: 30px; color: #2c3e50;">Economic Distance Analysis</h2>
+                
+                <div class="metric-grid">
+                    <div class="metric-card">
+                        <h3>💵 Market Size & Growth</h3>
+                        <p>Saudi GDP: $1.1 trillion. Construction market: $78.6B (2025) → $98B (2030). Annual growth rate: 4.5%. Vision 2030 megaprojects drive sustained demand. Market size supports premium product positioning.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Market Attractiveness</span>
+                                <span>Excellent</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 92%">92%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>💰 Price Premium Acceptance</h3>
+                        <p>Saudi developers accept 15-20% price premium for green building materials. Government projects increasingly mandate sustainability. High-end developments prioritize quality over cost. ESG reporting drives corporate buyers.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Premium Tolerance</span>
+                                <span>High</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 85%">85%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🏦 Currency Stability</h3>
+                        <p>Saudi Riyal pegged to USD at 3.75 SAR/USD since 1986. Eliminates exchange rate risk for USD-denominated transactions. Strong foreign reserves ($445B+) ensure peg stability. Simplifies financial planning and hedging.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>FX Risk</span>
+                                <span>Minimal</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 10%">10%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>📊 Per Capita Income</h3>
+                        <p>GDP per capita: ~$30,000 (high-income economy). Government spending power exceptional due to oil revenues. Public projects less price-sensitive. Infrastructure investment prioritized in national budget.</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Purchasing Power</span>
+                                <span>Strong</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 88%">88%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>🎯 Megaproject Pipeline</h3>
+                        <p><strong>NEOM:</strong> $500B total investment<br>
+                        <strong>Qiddiya:</strong> $55B contracts awarded<br>
+                        <strong>Red Sea Project:</strong> $50B development<br>
+                        Total addressable market: $600B+ over 10 years</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Demand Pipeline</span>
+                                <span>Exceptional</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 98%">98%</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="metric-card">
+                        <h3>⚡ Cost Structure</h3>
+                        <p>Initial investment: $45M (facility, equipment, working capital). Local production reduces logistics costs by 40%. NEOM tax incentives save $8-12M annually. Competitive local labor costs (though Saudization required).</p>
+                        <div class="score-bar">
+                            <div class="score-label">
+                                <span>Cost Efficiency</span>
+                                <span>Good</span>
+                            </div>
+                            <div class="bar-container">
+                                <div class="bar-fill" style="width: 75%">75%</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="impact-section">
+                    <h3>📈 Financial Projections & Economic Viability</h3>
+                    <ul>
+                        <li><strong>Revenue Growth:</strong> $18M (Year 1) → $50M (Year 2) → $85M (Year 3)</li>
+                        <li><strong>EBITDA Margin:</strong> 32% by Year 3 (industry average: 28-35%)</li>
+                        <li><strong>IRR:</strong> 38% over 5-7 years (resilient at 25%+ even in conservative scenarios)</li>
+                        <li><strong>Break-Even:</strong> Month 18 of operations</li>
+                        <li><strong>Revenue Streams:</strong> 70% product sales, 15% carbon credits, 10% contracts, 5% licensing</li>
+                        <li><strong>Market Share Target:</strong> Capture 3-5% of Saudi concrete market by Year 5</li>
+                    </ul>
+                </div>
+
+                <div class="risk-opportunity">
+                    <div class="risk-box">
+                        <h4>⚠️ Economic Risks</h4>
+                        <ul>
+                            <li>High initial capital requirement ($45M) increases financial exposure</li>
+                            <li>Megaproject delays could reduce demand forecasts by 20-30%</li>
+                            <li>Local competitors may enter market once viability proven</li>
+                            <li>Oil price volatility affects government spending on projects</li>
+                        </ul>
+                    </div>
+                    <div class="opportunity-box">
+                        <h4>✅ Economic Advantages</h4>
+                        <ul>
+                            <li>$600B+ megaproject pipeline ensures long-term demand</li>
+                            <li>Fixed USD peg eliminates currency risk entirely</li>
+                            <li>Premium pricing accepted for sustainable products (15-20%)</li>
+                            <li>Government mandate for green materials in public projects</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="metric-card" style="margin-top: 30px; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white;">
+                    <h3 style="color: white;">💎 Investment Highlights</h3>
+                    <p style="color: white;"><strong>Market Entry Cost:</strong> $45M total investment</p>
+                    <p style="color: white;"><strong>Expected Returns:</strong> 38% IRR, 5-6x ROI by Year 6</p>
+                    <p style="color: white;"><strong>Exit Valuation:</strong> $240M-$300M (based on 5-7x EBITDA multiple)</p>
+                    <p style="color: white;"><strong>Comparable Transactions:</strong> Holcim/Firestone (6.8x), CEMEX/GreenTech (7.2x)</p>
+                    <p style="color: white;"><strong>Annual Tax Savings:</strong> $8-12M via NEOM Free Zone incentives</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function showDimension(dimension) {
+            // Hide all content
+            const contents = document.querySelectorAll('.dimension-content');
+            contents.forEach(content => content.classList.remove('active'));
+            
+            // Remove active class from all tabs
+            const tabs = document.querySelectorAll('.tab');
+            tabs.forEach(tab => tab.classList.remove('active'));
+            
+            // Show selected content
+            document.getElementById(dimension).classList.add('active');
+            
+            // Add active class to clicked tab
+            event.target.classList.add('active');
+            
+            // Animate bars when dimension becomes visible
+            setTimeout(() => {
+                const bars = document.querySelectorAll(`#${dimension} .bar-fill`);
+                bars.forEach(bar => {
+                    const width = bar.style.width;
+                    bar.style.width = '0%';
+                    setTimeout(() => {
+                        bar.style.width = width;
+                    }, 100);
+                });
+            }, 100);
+        }
+
+        // Animate bars on page load
+        window.addEventListener('load', () => {
+            const bars = document.querySelectorAll('#overview .bar-fill');
+            bars.forEach((bar, index) => {
+                const width = bar.style.width;
+                bar.style.width = '0%';
+                setTimeout(() => {
+                    bar.style.width = width;
+                }, 200 + (index * 100));
+            });
+        });
+    </script>
+</body>
+</html>
